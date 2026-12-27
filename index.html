@@ -13,15 +13,16 @@
   --pop:#e6007e; --pop2:#ff7a00; --on-pop:#ffffff;
   --contab:#6a2cf5; --saude:#009e82; --pessoal:#e08600; --apto:#e6007e; --esp:#f0461e; --ing:#1677ff;
   --etf:#009e82; --fii:#6a2cf5; --rf:#e86a00; --rv:#e6007e; --outros:#77707c;
+  --treino:#b417c9;
   --cert:#c4006e; --renda:#3d8b00;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593;}}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593; --treino:#e05cf0;}}
 :root[data-theme="dark"]{
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593;}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593; --treino:#e05cf0;}
 :root[data-cor="tangerina"]{--pop:#f25c00;--pop2:#ffb000}
 :root[data-cor="violeta"]{--pop:#7a1fff;--pop2:#ff2fb3}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -108,6 +109,7 @@ const AREAS={
  cert:{n:"Certificação CIA",k:["cia\\b","certificac","simulado","auditor interno","auditores internos","iia\\b"],s:[]},
  contab:{n:"Contábil & Finanças",k:["contab","cpc","ifrs","auditoria","controladoria","tributari","reforma tributaria","fiscal","sox","crc","valuation","financas","mba","balanco","departamento pessoal","recuperacao de credito"],s:[]},
  saude:{n:"Especialização Saúde",k:["saude","emagrecimento","nutri academy","coimbra","hospital","sus\\b","clinic","nutri","medic","consulta","exame"],s:[]},
+ treino:{n:"Treinos",k:["treino","treinar","academia","musculacao","corrida","caminhada","pilates","crossfit","natacao","yoga","fitness"],s:[]},
  pessoal:{n:"Finanças pessoais",k:["conta\\b","contas\\b","boleto","cartao","salario","despesa","gast","reserva","investir","investi","aporte","aportei","poupar","orcamento","imposto de renda","aluguel","mercado","luz\\b","internet","pagar","paguei","recebi","fatura"],s:["Montar reserva de emergência (meses de custo)|6|meses","12 meses com orçamento fechado|12|meses"]},
  apto:{n:"Imóveis no Rio",k:["apto","apartamento","imovel","imoveis","airbnb","temporada","financiamento","fgts","itbi","escritura","vistoria","construtora","condominio"],s:[]},
  renda:{n:"Renda extra",k:["renda extra","consultoria","pericia","marketing digital","creci","corretagem","cliente","honorario","proposta"],s:[]},
@@ -115,7 +117,7 @@ const AREAS={
  ingles:{n:"Inglês",k:["ingles","english","toefl","ielts","speaking","listening"],s:[]}
 };
 const META_RENDA=30000;
-const CSSVAR={contab:"contab",saude:"saude",pessoal:"pessoal",apto:"apto",espanhol:"esp",ingles:"ing",cert:"cert",renda:"renda",inbox:"pop"};
+const CSSVAR={contab:"contab",saude:"saude",pessoal:"pessoal",apto:"apto",espanhol:"esp",ingles:"ing",cert:"cert",renda:"renda",treino:"treino",inbox:"pop"};
 const TIPOS={tarefa:"Tarefa",evento:"Compromisso",meta:"Meta do ano",dinheiro:"Dinheiro",nota:"Anotação"};
 const MESES="Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ");
 const FER={"01-01":"Ano Novo","02-08":"Carnaval","02-09":"Carnaval","03-26":"Sexta-feira Santa","04-21":"Tiradentes","05-01":"Dia do Trabalho","05-27":"Corpus Christi","09-07":"Independência","10-12":"N. Sra. Aparecida","11-02":"Finados","11-15":"Proclamação da República","11-20":"Consciência Negra","12-25":"Natal"};
@@ -197,7 +199,27 @@ function destaques(){
   return lista(o=>o.destaque&&!o.done&&o.date).map(([,o])=>{const [y,m,d]=o.date.split("-").map(Number),n=Math.round((new Date(y,m-1,d)-h0)/864e5);
     return n<0?"":`<section class="card area" style="${cor(o.area)}"><span class="big" style="color:var(--c)">${n===0?"É hoje!":n===1?"Falta 1 dia":"Faltam "+n+" dias"}</span><h3>${esc(o.title)}, ${dataBR(o.date)}</h3><button data-act="aba" data-v="${o.area}">Ver plano de estudo</button></section>`}).join("");
 }
+const SEMANA=5, MODAL=["Musculação","Cardio","Corrida","Pilates","Funcional","Outro"];
+let semana=0, modal=MODAL[0];
+const isoDe=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+function diasDaSemana(n){const h=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());const seg=h.getDate()-((h.getDay()+6)%7)+7*n;
+  return [0,1,2,3,4,5,6].map(i=>new Date(h.getFullYear(),h.getMonth(),seg+i))}
+const treinos=()=>items.config?.treinos||{};
+const feitosNa=n=>diasDaSemana(n).filter(d=>treinos()[isoDe(d)]).length;
+function painelTreino(){
+  const dias=diasDaSemana(semana), n=feitosNa(semana), t=treinos();
+  const ano=Object.keys(t).filter(d=>d.startsWith("2027-")), meta=SEMANA*52;
+  const card=(tit,c)=>`<section class="card" style="${cor("treino")}"><h3>${tit}</h3>${c}</section>`;
+  return card(semana===0?"Esta semana":"Semana de "+dataBR(isoDe(dias[0])),`<span class="big">${n} de ${SEMANA} treinos${n>=SEMANA?" · meta batida!":""}</span><div class="bar"><i style="width:${Math.min(100,100*n/SEMANA)}%"></i></div>
+  <label>Modalidade do treino<select id="modal">${MODAL.map(m=>`<option${m===modal?" selected":""}>${m}</option>`).join("")}</select></label>
+  <div class="row">${dias.map((d,i)=>{const k=isoDe(d),f=t[k];return `<button data-act="treinei" data-d="${k}" aria-pressed="${!!f}"${f?' class="primary"':""}${pronto?"":" disabled"}>${"Seg Ter Qua Qui Sex Sáb Dom".split(" ")[i]} ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}${f?" ✓ "+esc(f):""}</button>`}).join("")}</div>
+  <p class="muted">Toque no dia em que treinou. Toque de novo para desmarcar.</p>
+  <div class="row"><button data-act="semant">← Semana anterior</button><button data-act="semprox">Próxima semana →</button></div>`)
+  +card("2027",`<span class="big">${ano.length} de ${meta}</span><span class="muted">5 treinos por semana, 52 semanas</span><div class="bar"><i style="width:${Math.min(100,100*ano.length/meta)}%"></i></div>`)
+  +card("Treinos por mês",colunas(MESES.map((m,i)=>({rotulo:m.slice(0,3),partes:[{nome:m,cor:"var(--treino)",valor:ano.filter(d=>+d.slice(5,7)===i+1).length}]})),"Treinos por mês em 2027",v=>v,v=>v+" treinos"));
+}
 function progresso(a){
+  if(a==="treino")return Math.round(Math.min(100,100*feitosNa(0)/SEMANA));
   if(a==="renda")return Math.round(pctRenda());
   const m=lista(o=>o.area===a&&o.kind==="meta");
   return m.length?Math.round(m.reduce((s,[,o])=>s+Math.min(1,o.current/(o.target||1)),0)/m.length*100):0;
@@ -288,13 +310,13 @@ function pizza(t,total){
   <div class="row">${ks.map(k=>`<button data-act="tipo" data-t="${k}" aria-pressed="${aberto===k}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--${k});margin-right:6px"></span>${TIPOS_AT[k]} · ${brl(t[k].valor)} · ${Math.round(100*t[k].valor/total)}%</button>`).join("")}</div>`;
 }
 // colunas: cada item é {rotulo, partes:[{valor,cor,nome}]}; rola para o lado quando há muitas
-function colunas(itens,titulo){
+function colunas(itens,titulo,fmt=curto,dica=brl){
   const max=Math.max(...itens.map(i=>i.partes.reduce((s,p)=>s+p.valor,0)))||1, passo=64, W=Math.max(320,itens.length*passo+16), H=220, base=H-28, alt=base-24;
   const svg=itens.map((it,i)=>{
     const x=(W-itens.length*passo)/2+i*passo+14; let y=base, r="";
     const tot=it.partes.reduce((s,p)=>s+p.valor,0);
-    it.partes.filter(p=>p.valor>0).forEach(p=>{const h=Math.max(1,alt*p.valor/max);y-=h;r+=`<rect x="${x}" y="${y}" width="36" height="${h}" rx="3" fill="${p.cor}" stroke="var(--surface)" stroke-width="2"><title>${esc(p.nome)}: ${brl(p.valor)}</title></rect>`});
-    return r+`<text x="${x+18}" y="${y-6}" text-anchor="middle" style="fill:var(--ink)">${curto(tot)}</text><text x="${x+18}" y="${H-10}" text-anchor="middle">${esc(it.rotulo)}</text>`;
+    it.partes.filter(p=>p.valor>0).forEach(p=>{const h=Math.max(1,alt*p.valor/max);y-=h;r+=`<rect x="${x}" y="${y}" width="36" height="${h}" rx="3" fill="${p.cor}" stroke="var(--surface)" stroke-width="2"><title>${esc(p.nome)}: ${dica(p.valor)}</title></rect>`});
+    return r+`<text x="${x+18}" y="${y-6}" text-anchor="middle" style="fill:var(--ink)">${fmt(tot)}</text><text x="${x+18}" y="${H-10}" text-anchor="middle">${esc(it.rotulo)}</text>`;
   }).join("");
   return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(titulo)}" style="display:block;margin:0 auto;font:11px var(--body);fill:var(--muted)">${svg}<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/></svg></div>`;
 }
@@ -380,13 +402,14 @@ function render(){
     h+=destaques();
     const semLugar=lista(o=>o.area==="inbox");
     if(semLugar.length) h+=bloco("Sem lugar ainda: escolha a área",semLugar,"");
-    h+=`<div class="grid">${Object.keys(AREAS).map(a=>{const ab=lista(o=>o.area===a&&!o.done&&(o.kind==="tarefa"||o.kind==="evento"));return `<div class="card area" style="${cor(a)}"><h3>${nomeArea(a)}</h3><span class="big">${progresso(a)}%</span><div class="bar"><i style="width:${progresso(a)}%"></i></div><span class="muted">${ab.length?"Próximo: "+esc(ab[0][1].title):"Nada pendente"}</span><button data-act="aba" data-v="${a}">Abrir</button></div>`}).join("")}</div>`;
+    h+=`<div class="grid">${Object.keys(AREAS).map(a=>{const ab=lista(o=>o.area===a&&!o.done&&(o.kind==="tarefa"||o.kind==="evento"));return `<div class="card area" style="${cor(a)}"><h3>${nomeArea(a)}</h3><span class="big">${progresso(a)}%</span><div class="bar"><i style="width:${progresso(a)}%"></i></div><span class="muted">${a==="treino"?feitosNa(0)+" de 5 nesta semana":ab.length?"Próximo: "+esc(ab[0][1].title):"Nada pendente"}</span><button data-act="aba" data-v="${a}">Abrir</button></div>`}).join("")}</div>`;
     h+=bloco("Próximos compromissos",lista(o=>o.date&&!o.done).slice(0,5),"Escreva na caixa de entrada algo com data, como “matrícula da pós 10/02”.");
   }else if(view==="metas"){
     h+=cartaoRenda()+Object.keys(AREAS).map(a=>`<section class="card area" style="${cor(a)}"><h2>${nomeArea(a)}</h2>${lista(o=>o.area===a&&o.kind==="meta").map(linha).join("")}${sugestoes(a)}${formMeta(a)}</section>`).join("");
   }else if(view==="cal") h=calendario();
   else if(view==="carteira") h=carteira();
   else{
+    if(view==="treino") h+=painelTreino();
     if(view==="apto") h+=simulador();
     if(view==="pessoal") h+=aposentadoria()+caixaMes();
     if(view==="renda") h+=cartaoRenda();
@@ -434,6 +457,9 @@ document.addEventListener("click",e=>{
   else if(a==="usar"){apos={...apos,patrimonio:historico().at(-1).total};salvar("config",{...items.config,apos})}
   else if(a==="tirar"){ if(b.dataset.ok)salvar("config",{...items.config,carteira:{hist:historico().filter(x=>x.data!==b.dataset.d)}}); else{b.dataset.ok=1;b.textContent="Confirmar?"} }
   else if(a==="tipo"){aberto=aberto===b.dataset.t?"":b.dataset.t;render()}
+  else if(a==="semant"){semana--;render()}
+  else if(a==="semprox"){semana++;render()}
+  else if(a==="treinei"){const t={...treinos()};if(t[b.dataset.d])delete t[b.dataset.d];else t[b.dataset.d]=modal;salvar("config",{...items.config,treinos:t})}
   else if(a==="sug"){const [t,n,u]=b.dataset.s.split("|");add({title:t,area:b.dataset.area,kind:"meta",target:+n,unit:u})}
   else if(a==="mais")salvar(id,{...o,current:+o.current+1});
   else if(a==="menos")salvar(id,{...o,current:Math.max(0,o.current-1)});
@@ -441,7 +467,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target, id=t.closest("[data-id]")?.dataset.id;
-  if(t.id==="arqB3"){if(t.files[0])importarB3(t.files[0])}
+  if(t.id==="modal")modal=t.value;
+  else if(t.id==="arqB3"){if(t.files[0])importarB3(t.files[0])}
   else if(t.dataset.act==="done")salvar(id,{...items[id],done:t.checked});
   else if(t.dataset.act==="mover")salvar(id,{...items[id],area:t.value});
   else if(t.dataset.apos){apos={...apos,[t.dataset.apos]:+t.value||0};

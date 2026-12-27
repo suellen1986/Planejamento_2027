@@ -126,7 +126,7 @@ const dataBR=d=>d?d.split("-").reverse().join("/"):"";
 const hoje=new Date();
 
 let items={}, pronto=false, store=null, view="inicio", mes=0, sel="", manualA=false, manualT=false;
-let apos={patrimonio:0,petros:0,aporte:0,anos:15,retorno:4,metaAporte:0};
+let apos={patrimonio:0,petros:0,aporte:0,anos:15,retorno:4,metaAporte:0,renda:0};
 let sim={valor:300000,entrada:60000,juros:11,prazo:360};
 if(hoje.getFullYear()===2027) mes=hoje.getMonth();
 
@@ -244,9 +244,13 @@ function aposentadoria(){
   const meta=+apos.metaAporte||0, r=apos.retorno/100, n=Math.max(0,apos.anos), f=Math.pow(1+r,n);
   const total=(+apos.patrimonio+ +apos.petros)*f+apos.aporte*(r?(f-1)/r:n);
   const campo=(k,l)=>`<label>${l}<input id="apos-${k}" data-apos="${k}" type="number" step="any" min="0" value="${+apos[k]}"></label>`;
-  return `<section class="card" style="${cor("pessoal")}"><h3>Aportes de 2027</h3><span class="big">${brl(feito)}</span><span class="muted">${meta?`de ${brl(meta)}, ou ${brl(meta/12)} por mês. `:""}Escreva “aporte de R$ …” na caixa de entrada.</span><div class="bar"><i style="width:${meta?Math.min(100,100*feito/meta):0}%"></i></div></section>
+  const alvo=(+apos.renda||0)*12/.04, falta=alvo-(+apos.patrimonio+ +apos.petros)*f;
+  const preciso=Math.max(0,n?falta/(r?(f-1)/r:n):falta);
+  const resposta=!alvo?`<p class="muted">Informe a renda mensal desejada e os anos até aposentar.</p>`:!n?`<p class="muted">Informe os anos até aposentar.</p>`:`<div class="grid"><div><span class="muted">Patrimônio necessário</span><br><span class="big">${brl(alvo)}</span></div><div><span class="muted">Aporte necessário por mês</span><br><span class="big" style="color:var(--pop)">${brl(preciso/12)}</span><br><span class="muted">${brl(preciso)} por ano${preciso?"":". O que você já tem chega lá."}</span></div></div>`;
+  return `<section class="card" style="${cor("pessoal")}"><h3>Calculadora: quanto preciso investir</h3><div class="grid">${campo("renda","Quero receber por mês (R$)")}${campo("anos","Anos até aposentar")}</div>${resposta}<p class="muted">Usa o que você já tem, o retorno informado abaixo e retirada de 4% ao ano, em valores de hoje.</p></section>
+  <section class="card" style="${cor("pessoal")}"><h3>Aportes de 2027</h3><span class="big">${brl(feito)}</span><span class="muted">${meta?`de ${brl(meta)}, ou ${brl(meta/12)} por mês. `:""}Escreva “aporte de R$ …” na caixa de entrada.</span><div class="bar"><i style="width:${meta?Math.min(100,100*feito/meta):0}%"></i></div></section>
   <section class="card" style="${cor("pessoal")}"><h3>Rumo à aposentadoria</h3>
-  <div class="grid">${campo("patrimonio","Investido hoje (R$)")}${campo("petros","Previdência hoje (R$)")}${campo("aporte","Aporte por ano (R$)")}${campo("metaAporte","Meta de aporte em 2027 (R$)")}${campo("anos","Anos até aposentar")}${campo("retorno","Retorno ao ano acima da inflação (%)")}</div>
+  <div class="grid">${campo("patrimonio","Investido hoje (R$)")}${campo("petros","Previdência hoje (R$)")}${campo("aporte","Aporte por ano (R$)")}${campo("metaAporte","Meta de aporte em 2027 (R$)")}${campo("retorno","Retorno ao ano acima da inflação (%)")}</div>
   <div class="grid"><div><span class="muted">Patrimônio estimado, em valores de hoje</span><br><span class="big">${brl(total)}</span></div><div><span class="muted">Renda mensal retirando 4% ao ano</span><br><span class="big">${brl(total*.04/12)}</span></div></div>
   <p class="muted">Estimativa antes de impostos, sem contar novos depósitos na previdência. O retorno não é garantido.</p></section>`;
 }

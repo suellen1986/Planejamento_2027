@@ -100,6 +100,7 @@ label input,label select{font-size:1rem;color:var(--ink)}
   <nav id="abas"></nav>
   <main id="view"></main>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const AREAS={
  cert:{n:"Certificação CIA",k:["cia\\b","certificac","simulado","auditor interno","auditores internos","iia\\b"],s:[]},
@@ -254,6 +255,40 @@ function aposentadoria(){
   <div class="grid"><div><span class="muted">Patrimônio estimado, em valores de hoje</span><br><span class="big">${brl(total)}</span></div><div><span class="muted">Renda mensal retirando 4% ao ano</span><br><span class="big">${brl(total*.04/12)}</span></div></div>
   <p class="muted">Estimativa antes de impostos, sem contar novos depósitos na previdência. O retorno não é garantido.</p></section>`;
 }
+function carteira(){
+  const c=items.config?.carteira;
+  const tab=c?`<span class="big">${brl(c.total)}</span><span class="muted">Importado em ${dataBR(c.data)}</span>${c.classes.map(x=>`<div><div class="row" style="justify-content:space-between"><span>${esc(x.nome)}</span><span>${brl(x.valor)} · ${Math.round(100*x.valor/(c.total||1))}%</span></div><div class="bar"><i style="width:${100*x.valor/(c.total||1)}%"></i></div></div>`).join("")}<div class="row"><button data-act="usar">Usar este total em “Investido hoje”</button></div>`:"";
+  return `<section class="card" style="${cor("pessoal")}"><h3>Minha carteira na B3</h3>${tab}
+  <label>Arquivo Excel de posição (Área do Investidor da B3)<input id="arqB3" type="file" accept=".xlsx"${pronto?"":" disabled"}></label>
+  <p class="muted" id="msgB3" role="status">Mostra só o que está na B3: investimentos no exterior e a previdência ficam fora.</p></section>`;
+}
+// lê cada aba da planilha, acha o cabeçalho e soma a coluna de valor atualizado
+function lerB3(wb){
+  const classes=[];
+  for(const nome of wb.SheetNames){
+    const l=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,defval:""});
+    const i=l.findIndex(r=>r.some(c=>norm(String(c)).startsWith("produto")));
+    if(i<0)continue;
+    const cab=l[i].map(c=>norm(String(c)));
+    const cols=["valor atualizado mtm","valor atualizado","valor atualizado curva","valor liquido","valor aplicado"].map(n=>cab.indexOf(n)).filter(x=>x>=0);
+    const iP=cab.findIndex(c=>c.startsWith("produto"));
+    let soma=0;
+    for(const r of l.slice(i+1)){
+      if(!String(r[iP]).trim())continue;
+      for(const k of cols){const v=typeof r[k]==="number"?r[k]:num(String(r[k]).replace(/[^\d.,-]/g,""));if(v){soma+=v;break}}
+    }
+    if(soma>0)classes.push({nome,valor:Math.round(soma*100)/100});
+  }
+  return {classes,total:classes.reduce((s,c)=>s+c.valor,0)};
+}
+async function importarB3(arq){
+  try{
+    const c=lerB3(XLSX.read(await arq.arrayBuffer()));
+    if(!c.classes.length)throw 0;
+    const d=new Date();c.data=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+    await salvar("config",{...items.config,carteira:c});
+  }catch(e){$("msgB3").textContent="Não reconheci o arquivo. Baixe a tela de Posição em Excel na Área do Investidor e tente de novo."}
+}
 function caixaMes(){
   const l=lista(o=>o.area==="pessoal"&&o.kind==="dinheiro"&&!ehAporte(o));
   const soma=f=>l.filter(([,o])=>o.flow===f).reduce((s,[,o])=>s+o.valor,0);
@@ -275,7 +310,7 @@ function render(){
   }else if(view==="cal") h=calendario();
   else{
     if(view==="apto") h+=simulador();
-    if(view==="pessoal") h+=aposentadoria()+caixaMes();
+    if(view==="pessoal") h+=carteira()+aposentadoria()+caixaMes();
     if(view==="renda") h+=cartaoRenda();
     h+=`<section class="card area" style="${cor(view)}"><h2>Metas do ano</h2>${lista(o=>o.area===view&&o.kind==="meta").map(linha).join("")}${sugestoes(view)}${formMeta(view)}</section>`;
     h+=bloco("Tarefas e compromissos",lista(o=>o.area===view&&(o.kind==="tarefa"||o.kind==="evento")),"Nada aqui ainda. Use a caixa de entrada.");
@@ -318,6 +353,7 @@ document.addEventListener("click",e=>{
   else if(a==="ant"){mes--;render()}
   else if(a==="prox"){mes++;render()}
   else if(a==="dia"){sel=sel===b.dataset.d?"":b.dataset.d;render()}
+  else if(a==="usar"){apos={...apos,patrimonio:items.config.carteira.total};salvar("config",{...items.config,apos})}
   else if(a==="sug"){const [t,n,u]=b.dataset.s.split("|");add({title:t,area:b.dataset.area,kind:"meta",target:+n,unit:u})}
   else if(a==="mais")salvar(id,{...o,current:+o.current+1});
   else if(a==="menos")salvar(id,{...o,current:Math.max(0,o.current-1)});
@@ -325,7 +361,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target, id=t.closest("[data-id]")?.dataset.id;
-  if(t.dataset.act==="done")salvar(id,{...items[id],done:t.checked});
+  if(t.id==="arqB3"){if(t.files[0])importarB3(t.files[0])}
+  else if(t.dataset.act==="done")salvar(id,{...items[id],done:t.checked});
   else if(t.dataset.act==="mover")salvar(id,{...items[id],area:t.value});
   else if(t.dataset.apos){apos={...apos,[t.dataset.apos]:+t.value||0};
     if(pronto)salvar("config",{...items.config,apos});else render()}

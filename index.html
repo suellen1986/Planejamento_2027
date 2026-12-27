@@ -12,14 +12,15 @@
   --bg:#fff5fa; --surface:#ffffff; --ink:#2a0a2e; --muted:#765a7a; --line:#f2d4e6;
   --pop:#e6007e; --pop2:#ff7a00; --on-pop:#ffffff;
   --contab:#6a2cf5; --saude:#009e82; --pessoal:#e08600; --apto:#e6007e; --esp:#f0461e; --ing:#1677ff;
+  --cert:#c4006e; --renda:#3d8b00;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff;}}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a;}}
 :root[data-theme="dark"]{
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff;}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a;}
 :root[data-cor="tangerina"]{--pop:#f25c00;--pop2:#ffb000}
 :root[data-cor="violeta"]{--pop:#7a1fff;--pop2:#ff2fb3}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -101,14 +102,17 @@ label input,label select{font-size:1rem;color:var(--ink)}
 </div>
 <script>
 const AREAS={
- contab:{n:"Contábil & Finanças",k:["contab","cpc","ifrs","auditoria","controladoria","tributari","fiscal","sox","crc","valuation","financas corporativas","mba","pericia","balanco"],s:["Concluir 1 especialização em Contabilidade & Finanças|1|curso","Estudar 200 horas|200|horas"]},
- saude:{n:"Especialização Saúde",k:["saude","hospital","sus\\b","enfermagem","clinic","farmac","nutri","psico","medic","auditoria em saude","gestao em saude","consulta","exame"],s:["Concluir 1 especialização em Saúde|1|curso","Estudar 200 horas|200|horas"]},
+ cert:{n:"Certificação CIA",k:["cia\\b","certificac","simulado","auditor interno","auditores internos","iia\\b"],s:[]},
+ contab:{n:"Contábil & Finanças",k:["contab","cpc","ifrs","auditoria","controladoria","tributari","reforma tributaria","fiscal","sox","crc","valuation","financas","mba","balanco","departamento pessoal","recuperacao de credito"],s:[]},
+ saude:{n:"Especialização Saúde",k:["saude","emagrecimento","nutri academy","coimbra","hospital","sus\\b","clinic","nutri","medic","consulta","exame"],s:[]},
  pessoal:{n:"Finanças pessoais",k:["conta\\b","contas\\b","boleto","cartao","salario","despesa","gast","reserva","investir","poupar","orcamento","imposto de renda","aluguel","mercado","luz\\b","internet","pagar","paguei","recebi","fatura"],s:["Montar reserva de emergência (meses de custo)|6|meses","12 meses com orçamento fechado|12|meses"]},
- apto:{n:"Apto investimento",k:["apto","apartamento","imovel","financiamento","fgts","corretor","itbi","escritura","vistoria","construtora","entrada do ap"],s:["Visitar 10 apartamentos|10|visitas","Simular em 3 bancos|3|bancos"]},
- espanhol:{n:"Espanhol",k:["espanhol","espanol","dele\\b","siele"],s:["Fazer 100 aulas de espanhol|100|aulas","Subir um nível (ex.: A2 para B1)|1|nível"]},
- ingles:{n:"Inglês",k:["ingles","english","toefl","ielts","speaking","listening"],s:["Fazer 100 aulas de inglês|100|aulas","Ler 4 livros em inglês|4|livros"]}
+ apto:{n:"Imóveis no Rio",k:["apto","apartamento","imovel","imoveis","airbnb","temporada","financiamento","fgts","itbi","escritura","vistoria","construtora","condominio"],s:[]},
+ renda:{n:"Renda extra",k:["renda extra","consultoria","pericia","marketing digital","creci","corretagem","cliente","honorario","proposta"],s:[]},
+ espanhol:{n:"Espanhol",k:["espanhol","espanol","dele\\b","siele"],s:[]},
+ ingles:{n:"Inglês",k:["ingles","english","toefl","ielts","speaking","listening"],s:[]}
 };
-const CSSVAR={contab:"contab",saude:"saude",pessoal:"pessoal",apto:"apto",espanhol:"esp",ingles:"ing",inbox:"pop"};
+const META_RENDA=30000;
+const CSSVAR={contab:"contab",saude:"saude",pessoal:"pessoal",apto:"apto",espanhol:"esp",ingles:"ing",cert:"cert",renda:"renda",inbox:"pop"};
 const TIPOS={tarefa:"Tarefa",evento:"Compromisso",meta:"Meta do ano",dinheiro:"Dinheiro",nota:"Anotação"};
 const MESES="Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ");
 const FER={"01-01":"Ano Novo","02-08":"Carnaval","02-09":"Carnaval","03-26":"Sexta-feira Santa","04-21":"Tiradentes","05-01":"Dia do Trabalho","05-27":"Corpus Christi","09-07":"Independência","10-12":"N. Sra. Aparecida","11-02":"Finados","11-15":"Proclamação da República","11-20":"Consciência Negra","12-25":"Natal"};
@@ -143,7 +147,7 @@ function classificar(txt){
   const valor=v?num(v[1]):0;
   let tipo="tarefa";
   if(/\b(meta|objetivo)\b/.test(t))tipo="meta";
-  else if(valor&&(area==="pessoal"||area==="apto"||area==="inbox")){tipo="dinheiro";if(area==="inbox")area="pessoal"}
+  else if(valor&&["pessoal","apto","renda","inbox"].includes(area)){tipo="dinheiro";if(area==="inbox")area="pessoal"}
   else if(date)tipo="evento";
   else if(/\b(ideia|lembrar que|anotar|link)\b/.test(t))tipo="nota";
   const flow=/\b(recebi|salario|receita|ganhei|guardei|poupei|aporte)/.test(t)?"entrada":"saida";
@@ -179,7 +183,18 @@ function linha([id,o]){
   ${meta?`<div class="bar" style="flex-basis:100%"><i style="width:${pct}%"></i></div>`:""}</div>`;
 }
 const bloco=(titulo,arr,vazio)=>`<section class="card"><h3>${titulo}</h3>${arr.length?arr.map(linha).join(""):`<p class="muted">${vazio}</p>`}</section>`;
+const lancado=a=>lista(o=>o.area===a&&o.kind==="dinheiro").reduce((s,[,o])=>s+(o.flow==="entrada"?1:-1)*o.valor,0);
+const pctRenda=()=>Math.max(0,Math.min(100,100*lancado("renda")/META_RENDA));
+function cartaoRenda(){
+  return `<section class="card area" style="${cor("renda")}"><h3>Renda extra líquida em 2027</h3><span class="big">${brl(lancado("renda"))}</span><span class="muted">de ${brl(META_RENDA)}, média de ${brl(META_RENDA/12)} por mês. Escreva “recebi R$ … de consultoria” e lance também custos e impostos (“paguei R$ … imposto da consultoria”).</span><div class="bar"><i style="width:${pctRenda()}%"></i></div></section>`;
+}
+function destaques(){
+  const h0=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
+  return lista(o=>o.destaque&&!o.done&&o.date).map(([,o])=>{const [y,m,d]=o.date.split("-").map(Number),n=Math.round((new Date(y,m-1,d)-h0)/864e5);
+    return n<0?"":`<section class="card area" style="${cor(o.area)}"><span class="big" style="color:var(--c)">${n===0?"É hoje!":n===1?"Falta 1 dia":"Faltam "+n+" dias"}</span><h3>${esc(o.title)}, ${dataBR(o.date)}</h3><button data-act="aba" data-v="${o.area}">Ver plano de estudo</button></section>`}).join("");
+}
 function progresso(a){
+  if(a==="renda")return Math.round(pctRenda());
   const m=lista(o=>o.area===a&&o.kind==="meta");
   return m.length?Math.round(m.reduce((s,[,o])=>s+Math.min(1,o.current/(o.target||1)),0)/m.length*100):0;
 }
@@ -233,19 +248,21 @@ function render(){
   $("abas").innerHTML=ab.map(([k,n])=>`<button data-act="aba" data-v="${k}"${k===view?' aria-current="page"':""}>${n}</button>`).join("");
   let h="";
   if(view==="inicio"){
+    h+=destaques();
     const semLugar=lista(o=>o.area==="inbox");
     if(semLugar.length) h+=bloco("Sem lugar ainda: escolha a área",semLugar,"");
     h+=`<div class="grid">${Object.keys(AREAS).map(a=>{const ab=lista(o=>o.area===a&&!o.done&&(o.kind==="tarefa"||o.kind==="evento"));return `<div class="card area" style="${cor(a)}"><h3>${nomeArea(a)}</h3><span class="big">${progresso(a)}%</span><div class="bar"><i style="width:${progresso(a)}%"></i></div><span class="muted">${ab.length?"Próximo: "+esc(ab[0][1].title):"Nada pendente"}</span><button data-act="aba" data-v="${a}">Abrir</button></div>`}).join("")}</div>`;
     h+=bloco("Próximos compromissos",lista(o=>o.date&&!o.done).slice(0,5),"Escreva na caixa de entrada algo com data, como “matrícula da pós 10/02”.");
   }else if(view==="metas"){
-    h+=Object.keys(AREAS).map(a=>`<section class="card area" style="${cor(a)}"><h2>${nomeArea(a)}</h2>${lista(o=>o.area===a&&o.kind==="meta").map(linha).join("")}${sugestoes(a)}${formMeta(a)}</section>`).join("");
+    h+=cartaoRenda()+Object.keys(AREAS).map(a=>`<section class="card area" style="${cor(a)}"><h2>${nomeArea(a)}</h2>${lista(o=>o.area===a&&o.kind==="meta").map(linha).join("")}${sugestoes(a)}${formMeta(a)}</section>`).join("");
   }else if(view==="cal") h=calendario();
   else{
     if(view==="apto") h+=simulador();
     if(view==="pessoal") h+=caixaMes();
+    if(view==="renda") h+=cartaoRenda();
     h+=`<section class="card area" style="${cor(view)}"><h2>Metas do ano</h2>${lista(o=>o.area===view&&o.kind==="meta").map(linha).join("")}${sugestoes(view)}${formMeta(view)}</section>`;
     h+=bloco("Tarefas e compromissos",lista(o=>o.area===view&&(o.kind==="tarefa"||o.kind==="evento")),"Nada aqui ainda. Use a caixa de entrada.");
-    h+=bloco(view==="pessoal"||view==="apto"?"Lançamentos e anotações":"Anotações",lista(o=>o.area===view&&(o.kind==="nota"||o.kind==="dinheiro")),"Sem anotações.");
+    h+=bloco(["pessoal","apto","renda"].includes(view)?"Lançamentos e anotações":"Anotações",lista(o=>o.area===view&&(o.kind==="nota"||o.kind==="dinheiro")),"Sem anotações.");
   }
   // não apaga o que está sendo digitado dentro do conteúdo
   const f=document.activeElement, id=f&&$("view").contains(f)&&f.id, val=id&&f.value;

@@ -12,15 +12,16 @@
   --bg:#fff5fa; --surface:#ffffff; --ink:#2a0a2e; --muted:#765a7a; --line:#f2d4e6;
   --pop:#e6007e; --pop2:#ff7a00; --on-pop:#ffffff;
   --contab:#6a2cf5; --saude:#009e82; --pessoal:#e08600; --apto:#e6007e; --esp:#f0461e; --ing:#1677ff;
+  --etf:#009e82; --fii:#6a2cf5; --rf:#e86a00; --rv:#e6007e; --outros:#77707c;
   --cert:#c4006e; --renda:#3d8b00;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a;}}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593;}}
 :root[data-theme="dark"]{
   color-scheme:dark; --bg:#19061f; --surface:#280d31; --ink:#ffeefa; --muted:#c7a3cc; --line:#4a1f55;
-  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a;}
+  --contab:#a584ff; --saude:#2fe0bd; --pessoal:#ffbe2e; --apto:#ff4fae; --esp:#ff7a55; --ing:#5ca8ff; --cert:#ff6fc0; --renda:#8ce03a; --fii:#8a63ff; --rf:#d96a0b; --rv:#e83e93; --etf:#0a9e83; --outros:#8d8593;}
 :root[data-cor="tangerina"]{--pop:#f25c00;--pop2:#ffb000}
 :root[data-cor="violeta"]{--pop:#7a1fff;--pop2:#ff2fb3}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -262,6 +263,48 @@ const pc=v=>(v>0?"+":"")+(100*v).toLocaleString("pt-BR",{maximumFractionDigits:2
 const curto=v=>v>=1e6?(v/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2})+" mi":Math.round(v/1000).toLocaleString("pt-BR")+" mil";
 // rentabilidade de cada intervalo, descontando o aporte (considerado no meio do período)
 function rendimentos(h){return h.slice(1).map((x,i)=>{const base=h[i].total+(x.aporte||0)/2;return base>0?(x.total-h[i].total-(x.aporte||0))/base:0})}
+const TIPOS_AT={etf:"ETFs",fii:"FIIs e fundos",rf:"Renda fixa",rv:"Renda variável",outros:"Outros"};
+const tipoAba=n=>{const t=norm(n);return /etf/.test(t)?"etf":/fundo|fii/.test(t)?"fii":/renda fixa|tesouro|cdb|lci|lca|debent/.test(t)?"rf":/acoes|acao|bdr|emprest/.test(t)?"rv":"outros"};
+function porTipo(snap){
+  const o={};
+  for(const c of snap?.classes||[]){const k=tipoAba(c.nome);o[k]??={valor:0,ativos:{}};o[k].valor+=c.valor;
+    for(const a of c.ativos||[])o[k].ativos[a.nome]=(o[k].ativos[a.nome]||0)+a.valor}
+  return o;
+}
+let aberto="";
+function pizza(t,total){
+  const ks=Object.keys(TIPOS_AT).filter(k=>t[k]?.valor>0);
+  let ang=-Math.PI/2, fatias="", rotulos="";
+  const pt=(a,r)=>`${(110+r*Math.cos(a)).toFixed(2)},${(110+r*Math.sin(a)).toFixed(2)}`;
+  for(const k of ks){
+    const p=t[k].valor/total, fim=ang+p*2*Math.PI, meio=(ang+fim)/2;
+    const attr=`data-act="tipo" data-t="${k}" fill="var(--${k})" stroke="var(--surface)" stroke-width="2" style="cursor:pointer" opacity="${aberto&&aberto!==k?.4:1}"`;
+    const dica=`<title>${TIPOS_AT[k]}: ${brl(t[k].valor)} (${Math.round(100*p)}%)</title>`;
+    fatias+=p>.9999?`<circle cx="110" cy="110" r="105" ${attr}>${dica}</circle>`:`<path d="M110,110 L${pt(ang,105)} A105,105 0 ${p>.5?1:0} 1 ${pt(fim,105)} Z" ${attr}>${dica}</path>`;
+    if(p>=.07){const [x,y]=pt(meio,68).split(",");rotulos+=`<text x="${x}" y="${+y+5}" text-anchor="middle">${Math.round(100*p)}%</text>`}
+    ang=fim;
+  }
+  return `<svg viewBox="0 0 220 220" role="img" aria-label="Carteira por tipo de ativo" style="width:100%;max-width:280px;align-self:center">${fatias}<g style="fill:#fff;font:700 14px var(--body);pointer-events:none;paint-order:stroke;stroke:#0006;stroke-width:3px">${rotulos}</g></svg>
+  <div class="row">${ks.map(k=>`<button data-act="tipo" data-t="${k}" aria-pressed="${aberto===k}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--${k});margin-right:6px"></span>${TIPOS_AT[k]} · ${brl(t[k].valor)} · ${Math.round(100*t[k].valor/total)}%</button>`).join("")}</div>`;
+}
+// colunas: cada item é {rotulo, partes:[{valor,cor,nome}]}; rola para o lado quando há muitas
+function colunas(itens,titulo){
+  const max=Math.max(...itens.map(i=>i.partes.reduce((s,p)=>s+p.valor,0)))||1, passo=64, W=Math.max(320,itens.length*passo+16), H=220, base=H-28, alt=base-24;
+  const svg=itens.map((it,i)=>{
+    const x=(W-itens.length*passo)/2+i*passo+14; let y=base, r="";
+    const tot=it.partes.reduce((s,p)=>s+p.valor,0);
+    it.partes.filter(p=>p.valor>0).forEach(p=>{const h=Math.max(1,alt*p.valor/max);y-=h;r+=`<rect x="${x}" y="${y}" width="36" height="${h}" rx="3" fill="${p.cor}" stroke="var(--surface)" stroke-width="2"><title>${esc(p.nome)}: ${brl(p.valor)}</title></rect>`});
+    return r+`<text x="${x+18}" y="${y-6}" text-anchor="middle" style="fill:var(--ink)">${curto(tot)}</text><text x="${x+18}" y="${H-10}" text-anchor="middle">${esc(it.rotulo)}</text>`;
+  }).join("");
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(titulo)}" style="display:block;margin:0 auto;font:11px var(--body);fill:var(--muted)">${svg}<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/></svg></div>`;
+}
+function abertura(t){
+  const d=t[aberto]; if(!d)return "";
+  const l=Object.entries(d.ativos).sort((a,b)=>b[1]-a[1]);
+  if(!l.length)return `<p class="muted">Importe o arquivo novamente para ver cada ativo.</p>`;
+  return colunas(l.map(([n,v])=>({rotulo:n.length>9?n.slice(0,8)+"…":n,partes:[{valor:v,cor:`var(--${aberto})`,nome:n}]})),"Ativos em "+TIPOS_AT[aberto])
+  +`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr><th style="text-align:left">Ativo</th><th style="text-align:right">Valor</th><th style="text-align:right">% do tipo</th></tr>${l.map(([n,v])=>`<tr style="border-top:1px solid var(--line)"><td>${esc(n)}</td><td style="text-align:right">${brl(v)}</td><td style="text-align:right">${(100*v/d.valor).toLocaleString("pt-BR",{maximumFractionDigits:1})}%</td></tr>`).join("")}</table></div>`;
+}
 function grafico(h){
   const W=360,H=220,L=58,R=16,T=26,B=28;
   const t=h.map(x=>Date.parse(x.data)), vs=h.map(x=>x.total);
@@ -285,10 +328,11 @@ function carteira(){
   if(!u)return card("Minha carteira na B3",`<p class="muted">Importe o primeiro arquivo para ver seu patrimônio e sua composição. A evolução e a rentabilidade aparecem a partir do segundo.</p>`)+form;
   const acum=r.reduce((p,x)=>p*(1+x),1)-1, aportes=h.slice(1).reduce((s,x)=>s+(x.aporte||0),0);
   const tile=(t,v)=>`<div class="card"><span class="muted">${t}</span><span class="big" style="font-size:1.6rem">${v}</span></div>`;
-  const ant=h[h.length-2];
   return `<div class="grid">${tile("Patrimônio na B3",brl(u.total))}${tile("Rentabilidade no período",r.length?pc(acum):"—")}${tile("Aportes no período",brl(aportes))}${tile("Ganho sem os aportes",r.length?brl(u.total-h[0].total-aportes):"—")}</div>`
-  +card("Evolução",grafico(h)+(r.length?"":`<p class="muted">Importe uma segunda posição, de outra data, para ver a linha.</p>`))
-  +card("Composição em "+dataBR(u.data),u.classes.map(x=>{const a=ant?.classes.find(y=>y.nome===x.nome),p=x.valor/(u.total||1);return `<div><div class="row" style="justify-content:space-between"><span>${esc(x.nome)}</span><span>${brl(x.valor)} · ${Math.round(100*p)}%${a?" · "+pc(x.valor/a.valor-1)+" em valor":""}</span></div><div class="bar"><i style="width:${100*p}%"></i></div></div>`}).join("")+`<div class="row"><button data-act="usar">Usar este total em “Investido hoje”</button></div>`)
+  +card("Por tipo de ativo em "+dataBR(u.data),`<p class="muted">Toque em uma fatia ou em um tipo para abrir os ativos.</p>${pizza(porTipo(u),u.total)}<div class="row"><button data-act="usar">Usar este total em “Investido hoje”</button></div>`)
+  +(porTipo(u)[aberto]?card(TIPOS_AT[aberto]+": "+brl(porTipo(u)[aberto].valor),abertura(porTipo(u))):"")
+  +card("Patrimônio por tipo, mês a mês",colunas(h.slice(-24).map(x=>{const t=porTipo(x);return {rotulo:x.data.slice(5,7)+"/"+x.data.slice(2,4),partes:Object.keys(TIPOS_AT).map(k=>({valor:t[k]?.valor||0,cor:`var(--${k})`,nome:TIPOS_AT[k]}))}}),"Patrimônio por tipo em cada data")+`<div class="row">${Object.entries(TIPOS_AT).filter(([k])=>h.some(x=>porTipo(x)[k])).map(([k,n])=>`<span class="muted"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--${k});margin-right:6px"></span>${n}</span>`).join("")}</div>`)
+  +card("Linha de evolução",grafico(h)+(r.length?"":`<p class="muted">Importe uma segunda posição, de outra data, para ver a linha.</p>`))
   +card("Acompanhamento",`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap"><tr style="text-align:right"><th style="text-align:left">Data</th><th>Patrimônio</th><th>Aporte</th><th>Rentab.</th><th></th></tr>${h.map((x,i)=>`<tr style="text-align:right;border-top:1px solid var(--line)"><td style="text-align:left">${dataBR(x.data)}</td><td>${brl(x.total)}</td><td>${i?brl(x.aporte):"—"}</td><td>${i?pc(r[i-1]):"—"}</td><td><button data-act="tirar" data-d="${esc(x.data)}">Apagar</button></td></tr>`).join("")}</table></div><p class="muted">Rentabilidade estimada: variação do patrimônio menos os aportes. Dividendos que saíram da corretora não entram.</p>`)
   +form;
 }
@@ -302,12 +346,13 @@ function lerB3(wb){
     const cab=l[i].map(c=>norm(String(c)));
     const cols=["valor atualizado mtm","valor atualizado","valor atualizado curva","valor liquido","valor aplicado"].map(n=>cab.indexOf(n)).filter(x=>x>=0);
     const iP=cab.findIndex(c=>c.startsWith("produto"));
-    let soma=0;
+    let soma=0;const ativos={};
+    const iC=cab.findIndex(c=>c.startsWith("codigo de negociacao"));
     for(const r of l.slice(i+1)){
       if(!String(r[iP]).trim())continue;
-      for(const k of cols){const v=typeof r[k]==="number"?r[k]:num(String(r[k]).replace(/[^\d.,-]/g,""));if(v){soma+=v;break}}
+      for(const k of cols){const v=typeof r[k]==="number"?r[k]:num(String(r[k]).replace(/[^\d.,-]/g,""));if(v){soma+=v;const n=String((iC>=0&&String(r[iC]).trim())||r[iP]).trim().slice(0,60);ativos[n]=(ativos[n]||0)+v;break}}
     }
-    if(soma>0)classes.push({nome,valor:Math.round(soma*100)/100});
+    if(soma>0)classes.push({nome,valor:Math.round(soma*100)/100,ativos:Object.entries(ativos).map(([nome,valor])=>({nome,valor:Math.round(valor*100)/100}))});
   }
   return {classes,total:classes.reduce((s,c)=>s+c.valor,0)};
 }
@@ -380,7 +425,7 @@ $("entrada").onsubmit=async e=>{
   else{$("texto").value=title;previa()}
 };
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button[data-act]"); if(!b)return;
+  const b=e.target.closest("button[data-act],path[data-act],circle[data-act]"); if(!b)return;
   const a=b.dataset.act, id=b.closest("[data-id]")?.dataset.id, o=items[id];
   if(a==="aba"){view=b.dataset.v;render()}
   else if(a==="ant"){mes--;render()}
@@ -388,6 +433,7 @@ document.addEventListener("click",e=>{
   else if(a==="dia"){sel=sel===b.dataset.d?"":b.dataset.d;render()}
   else if(a==="usar"){apos={...apos,patrimonio:historico().at(-1).total};salvar("config",{...items.config,apos})}
   else if(a==="tirar"){ if(b.dataset.ok)salvar("config",{...items.config,carteira:{hist:historico().filter(x=>x.data!==b.dataset.d)}}); else{b.dataset.ok=1;b.textContent="Confirmar?"} }
+  else if(a==="tipo"){aberto=aberto===b.dataset.t?"":b.dataset.t;render()}
   else if(a==="sug"){const [t,n,u]=b.dataset.s.split("|");add({title:t,area:b.dataset.area,kind:"meta",target:+n,unit:u})}
   else if(a==="mais")salvar(id,{...o,current:+o.current+1});
   else if(a==="menos")salvar(id,{...o,current:Math.max(0,o.current-1)});
